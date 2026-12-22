@@ -12,7 +12,7 @@ URL = "https://api.open-meteo.com/v1/forecast"
 BATCH_SIZE = 100  # keeps the request URL a sensible length
 CACHE_SECONDS = 1800
 # Forecast grids are a few miles wide, so nearby samples can share one lookup.
-GRID_DEGREES = 0.1
+GRID_DEGREES = 0.2
 
 Location = tuple[float, float]
 

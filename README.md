@@ -71,7 +71,7 @@ The TomTom key stays on the server and is stripped from all error messages.
 
 ## Heatmap
 
-The server returns a grid covering a corridor around the routes, with a risk level (load rules included) for each hour from +0 to +48 after departure. The browser loads it once. The slider only changes the layer's `heatmap-weight` paint property to read another hour, so nothing is refetched. Grid spacing is even (about 22 miles, coarser on long trips) so that colour reflects risk rather than point density.
+The server returns a grid covering a corridor around the routes, with a risk level (load rules included) for each hour from +0 to +48 after departure. The browser loads it once. The slider only changes the layer's `heatmap-weight` paint property to read another hour, so nothing is refetched. Grid spacing is even (about 25 miles, coarser on long trips) so that colour reflects risk rather than point density.
 
 ## Assumptions
 
@@ -88,8 +88,9 @@ The server returns a grid covering a corridor around the routes, with a risk lev
 ## Limitations
 
 - TomTom sometimes has fewer than 3 distinct truck routes. The app tries other route types, then says how many it found.
-- Forecasts are shared between points within about 0.1° (~7 miles).
+- Forecasts are shared between points within about 0.2° (~14 miles).
 - Open-Meteo's free tier is for non-commercial use and is rate limited. Very long trips at a 10-mile interval can hit the per-minute limit. A commercial product would need a paid plan.
+- Cross-country trips take about 40 seconds, almost all of it TomTom computing the routes.
 - The cache is in memory, so it resets on restart.
 
 Weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Deployment: see [docs/DEPLOY.md](docs/DEPLOY.md).

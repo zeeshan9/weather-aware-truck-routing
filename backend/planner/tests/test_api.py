@@ -6,6 +6,8 @@ from unittest.mock import patch
 from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 
+from planner.clients.tomtom import decode_polyline, geocode
+
 
 
 class FakeResponse:
@@ -16,13 +18,49 @@ class FakeResponse:
         return self.body
 
 
+def encode_polyline(points):
+    out, previous = [], (0, 0)
+    for point in points:
+        current = tuple(round(v * 1e5) for v in point)
+        for delta in (current[0] - previous[0], current[1] - previous[1]):
+            value = ~(delta << 1) if delta < 0 else delta << 1
+            while value >= 0x20:
+                out.append(chr((0x20 | (value & 0x1F)) + 63))
+                value >>= 5
+            out.append(chr(value + 63))
+        previous = current
+    return "".join(out)
+
+
 def tomtom_route(lat, miles, hours):
-    points = [{"latitude": lat, "longitude": -100 + i * 0.1} for i in range(41)]
+    points = [(lat, -100 + i * 0.1) for i in range(41)]
     return {
         "summary": {"lengthInMeters": miles * 1609.344, "travelTimeInSeconds": hours * 3600},
-        "legs": [{"points": points}],
+        "legs": [{"encodedPolyline": encode_polyline(points), "encodedPolylinePrecision": 5}],
         "progress": [{"pointIndex": 20, "travelTimeInSeconds": hours * 1800}],
     }
+
+
+class PolylineTests(SimpleTestCase):
+    def test_decodes_the_published_example(self):
+        self.assertEqual(
+            decode_polyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@", 5),
+            [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)],
+        )
+
+
+@override_settings(TOMTOM_API_KEY="test-key")
+class GeocodeTests(SimpleTestCase):
+    def test_city_and_state_is_not_mistaken_for_a_street(self):
+        street = {"address": {"freeformAddress": "Cheyenne Way", "countrySubdivision": "ON"}, "position": {"lat": 45, "lon": -75}}
+        city = {"address": {"freeformAddress": "Cheyenne, WY", "countrySubdivision": "WY"}, "position": {"lat": 41, "lon": -105}}
+
+        def search(url, params, timeout):
+            return FakeResponse({"results": [city] if "entityTypeSet" in params else [street]})
+
+        cache.clear()
+        with patch("requests.get", side_effect=search):
+            self.assertEqual(geocode("Cheyenne, WY").label, "Cheyenne, WY")
 
 
 def fake_get(url, params, timeout):

@@ -1,5 +1,7 @@
 """TomTom geocoding and truck routing."""
 
+import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from urllib.parse import quote
@@ -16,6 +18,7 @@ LBS_TO_KG = 0.45359237
 # the total vehicle weight for bridge and road restrictions.
 TRUCK_TARE_LBS = 35_000
 ROUTE_CACHE_SECONDS = 600
+CITY_AND_STATE = re.compile(r"^[^,\d]+,\s*([A-Za-z]{2})$")
 
 
 @dataclass(frozen=True)
@@ -34,13 +37,13 @@ class RawRoute:
     time_marks: list[tuple[int, float]]  # (point index, seconds from departure)
 
 
-def _get(path: str, params: dict) -> dict:
+def _get(path: str, params: dict, timeout: int = 20) -> dict:
     if not settings.TOMTOM_API_KEY:
         raise NotConfigured("TOMTOM_API_KEY is not set on the server.")
     # `from None` and fixed messages: requests' own errors include the URL,
     # and the URL includes the API key.
     try:
-        response = requests.get(BASE_URL + path, params={**params, "key": settings.TOMTOM_API_KEY}, timeout=25)
+        response = requests.get(BASE_URL + path, params={**params, "key": settings.TOMTOM_API_KEY}, timeout=timeout)
     except requests.RequestException:
         raise UpstreamError("Could not reach TomTom. Please try again.") from None
     if response.status_code == 403:
@@ -52,21 +55,60 @@ def _get(path: str, params: dict) -> dict:
     return response.json()
 
 
+def _best_match(query: str) -> dict | None:
+    """The top search hit, except that "City, ST" must resolve to that city.
+
+    A plain search ranks "Cheyenne, WY" as Cheyenne *Way*, a street in Ontario.
+    """
+    path = f"/search/2/geocode/{quote(query, safe='')}.json"
+    params = {"limit": 5, "countrySet": "US,CA,MX"}
+    if match := CITY_AND_STATE.match(query):
+        state = match.group(1).upper()
+        for result in _get(path, {**params, "entityTypeSet": "Municipality"}).get("results", []):
+            if result["address"].get("countrySubdivision") == state:
+                return result
+    results = _get(path, params).get("results")
+    return results[0] if results else None
+
+
 def geocode(query: str) -> Place | None:
     cache_key = "geo:" + quote(query.strip().lower(), safe="")[:200]
     if place := cache.get(cache_key):
         return place
-    data = _get(f"/search/2/geocode/{quote(query, safe='')}.json", {"limit": 1, "countrySet": "US,CA,MX"})
-    if not data.get("results"):
+    top = _best_match(query.strip())
+    if top is None:
         return None
-    top = data["results"][0]
     place = Place(top["address"]["freeformAddress"], top["position"]["lat"], top["position"]["lon"])
     cache.set(cache_key, place, 3600)
     return place
 
 
+def decode_polyline(encoded: str, precision: int) -> list[tuple[float, float]]:
+    """Google's encoded polyline format: deltas packed five bits per character."""
+    values, value, shift = [], 0, 0
+    for char in encoded:
+        chunk = ord(char) - 63
+        value |= (chunk & 0x1F) << shift
+        shift += 5
+        if chunk < 0x20:  # last chunk of this number
+            values.append(~(value >> 1) if value & 1 else value >> 1)
+            value, shift = 0, 0
+
+    scale = 10**precision
+    lat = lon = 0
+    points = []
+    for dlat, dlon in zip(values[::2], values[1::2]):
+        lat, lon = lat + dlat, lon + dlon
+        points.append((lat / scale, lon / scale))
+    return points
+
+
 def _parse_route(route: dict) -> RawRoute:
-    points = [(p["latitude"], p["longitude"]) for leg in route["legs"] for p in leg["points"]]
+    points = [
+        point
+        for leg in route["legs"]
+        for point in decode_polyline(leg["encodedPolyline"], leg["encodedPolylinePrecision"])
+    ]
     # With one origin and one destination there is a single leg, so point
     # indexes are the same whether progress is reported per route or per leg.
     progress = route.get("progress") or [m for leg in route["legs"] for m in leg.get("progress", [])]
@@ -104,26 +146,36 @@ def truck_routes(origin: Place, destination: Place, depart_at: datetime, load_lb
         "vehicleWeight": round((load_lbs + TRUCK_TARE_LBS) * LBS_TO_KG),
         "departAt": depart_at.isoformat(timespec="seconds"),
         "traffic": "true",
-        "routeRepresentation": "polyline",
-        "extendedRouteRepresentation": ["travelTime", "distance"],
+        # A tenth of the size of a plain point list, which matters on long trips.
+        "routeRepresentation": "encodedPolyline",
+        "extendedRouteRepresentation": "travelTime",
     }
     path = f"/routing/1/calculateRoute/{locations}/json"
 
+    def request(route_type: str) -> list[RawRoute]:
+        query = {**params, "routeType": route_type, "maxAlternatives": wanted - 1}
+        # Cross-country truck routes can take TomTom half a minute.
+        return [_parse_route(r) for r in _get(path, query, timeout=60).get("routes", [])]
+
     routes: list[RawRoute] = []
-    # TomTom may return fewer alternatives than asked, so other route types
-    # are only tried if the first request comes up short.
-    for route_type in ("fastest", "eco", "shortest"):
-        try:
-            data = _get(path, {**params, "routeType": route_type, "maxAlternatives": wanted - 1})
-        except UpstreamError:
-            if routes:
-                break  # keep what we have
-            raise
-        for candidate in map(_parse_route, data.get("routes", [])):
+
+    def keep(candidates: list[RawRoute]) -> None:
+        for candidate in candidates:
             if len(routes) < wanted and not any(_similar(candidate, r) for r in routes):
                 routes.append(candidate)
-        if len(routes) >= wanted:
-            break
+
+    # TomTom may return fewer alternatives than asked, so "eco" is requested at
+    # the same time as "fastest", and "shortest" only if both fall short.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        fastest, eco = pool.submit(request, "fastest"), pool.submit(request, "eco")
+        keep(fastest.result())  # a failure here is a real failure
+        for extra in (eco.result, lambda: request("shortest")):
+            if len(routes) >= wanted:
+                break
+            try:
+                keep(extra())
+            except UpstreamError:
+                pass  # keep what we have
 
     if routes:
         cache.set(cache_key, routes, ROUTE_CACHE_SECONDS)

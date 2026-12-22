@@ -110,7 +110,7 @@ def sample_path(path: Path, interval_miles: float) -> list[Checkpoint]:
 
 
 def corridor_grid(
-    paths: list[Path], half_width_miles: float = 35, spacing_miles: float = 22, max_points: int = 250
+    paths: list[Path], half_width_miles: float = 35, spacing_miles: float = 25, max_points: int = 160
 ) -> tuple[list[LatLon], float]:
     """Evenly spaced points around the routes, used to draw the heatmap.
 
