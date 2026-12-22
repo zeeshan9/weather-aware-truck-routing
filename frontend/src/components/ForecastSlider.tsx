@@ -36,6 +36,11 @@ export function ForecastSlider({ start, hour, maxHour, onChange }: Props) {
           }}
         />
       </div>
+      <div className="ticks" aria-hidden="true">
+        {[0, 12, 24, 36, 48].map((h) => (
+          <span key={h}>{h ? `+${h} h` : "Departure"}</span>
+        ))}
+      </div>
       <p>
         Weather heatmap: <strong>+{hour} h</strong> from departure · {formatTime(Date.parse(start) + hour * 3_600_000)}
       </p>

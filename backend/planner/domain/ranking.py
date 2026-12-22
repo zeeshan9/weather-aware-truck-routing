@@ -60,6 +60,6 @@ def explain(ranked: list[RouteStats]) -> str:
         if label == "travel time":
             return f"Weather is equal; it is {round((b - a) / 60)} min faster than the next best route."
         if label == "average risk":
-            return f"Lowest average risk ({a:.2f} vs {b:.2f} on a 0-4 scale)."
+            return f"Ties the next best route on Severe and High miles, with lower average risk ({a:.2f} vs {b:.2f})."
         return f"Fewest {label} ({a} vs {b} on the next best route)."
     return "Routes are equivalent on weather and travel time."

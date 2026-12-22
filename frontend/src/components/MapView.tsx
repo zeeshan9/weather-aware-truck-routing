@@ -152,7 +152,10 @@ export function MapView({ plan, selectedId, hour, focus, onSelect }: Props) {
     );
     const bounds = new LngLatBounds();
     plan.routes.forEach((route) => route.geometry.forEach((point) => bounds.extend(point)));
-    map.fitBounds(bounds, { padding: { top: 60, bottom: 170, left: 60, right: 60 }, duration: 800 });
+    // On wide screens the forecast slider floats over the bottom of the map.
+    const narrow = map.getContainer().clientWidth < 600;
+    const padding = narrow ? 30 : { top: 60, bottom: 190, left: 60, right: 60 };
+    map.fitBounds(bounds, { padding, duration: 800 });
     return () => markers.forEach((marker) => marker.remove());
   }, [ready, plan]);
 

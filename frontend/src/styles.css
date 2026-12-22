@@ -1,54 +1,106 @@
+:root {
+  --asphalt: #1f2429;
+  --concrete: #eef0f1;
+  --line: #d3d8dc;
+  --muted: #55606a;
+  --sign-green: #00664f;
+  --action: #14589e;
+}
 * { box-sizing: border-box; }
-body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #0f172a; background: #f1f5f9; }
-h1 { font-size: 18px; margin: 0; }
-h2 { font-size: 14px; margin: 0 0 6px; }
-header p { margin: 4px 0 0; color: #475569; }
+body { margin: 0; font: 15px/1.45 "Overpass Variable", system-ui, sans-serif; color: var(--asphalt); background: var(--concrete); font-variant-numeric: tabular-nums; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 21px; font-weight: 800; line-height: 1.2; }
+h3 { font-size: 16px; font-weight: 800; margin: 4px 0 10px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
 
-.app { display: grid; grid-template-columns: 400px 1fr; height: 100dvh; }
-aside { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; border-right: 1px solid #cbd5e1; }
+.app { display: grid; grid-template-columns: 420px 1fr; height: 100dvh; }
+aside { overflow-y: auto; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 18px; padding: 0 20px 28px; }
+aside > * { flex-shrink: 0; }
+header { margin: 0 -20px; padding: 18px 20px; background: var(--asphalt); color: #fff; border-bottom: 4px solid #f2b705; }
+header p { margin-top: 4px; color: #c5ccd2; font-size: 14px; }
 main { position: relative; min-width: 0; }
 .map { position: absolute; inset: 0; }
 
-.trip-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.trip-form .wide { grid-column: 1 / -1; }
-.trip-form label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; font-size: 12px; }
-input, select { font: inherit; padding: 7px 8px; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; min-width: 0; }
-.trip-form button { font: inherit; font-weight: 700; padding: 10px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; cursor: pointer; }
-.trip-form button:disabled { background: #64748b; cursor: wait; }
+.trip-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+.wide { grid-column: 1 / -1; }
+.trip-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 13px; }
+.trip-form input, .trip-form select { height: 42px; padding: 0 10px; border: 1px solid #9aa4ad; border-radius: 6px; background: #fff; min-width: 0; font-weight: 400; font-size: 15px; }
+.endpoints { display: grid; grid-template-columns: 1fr 40px; gap: 10px 8px; align-items: center; }
+.endpoints label { grid-column: 1; }
+.swap { grid-column: 2; grid-row: 1 / span 2; height: 42px; align-self: center; margin-top: 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--concrete); font-size: 18px; }
+.hint { font-size: 13px; color: var(--muted); }
+.primary { height: 46px; border: 0; border-radius: 6px; background: var(--action); color: #fff; font-weight: 800; font-size: 16px; }
+.primary:hover { background: #0f467e; }
+.primary:disabled { background: #6d7780; cursor: wait; }
+.secondary { border: 1px solid #9aa4ad; border-radius: 6px; background: #fff; padding: 6px 12px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.trip-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; margin-top: -2px; border-bottom: 1px solid var(--line); }
+.trip-summary p { display: flex; flex-direction: column; min-width: 0; }
+.trip-summary span { font-size: 13px; color: var(--muted); }
 
-.alert, .notice { margin: 0; padding: 10px; border-radius: 6px; }
-.alert { background: #fee2e2; border: 1px solid #b91c1c; color: #7f1d1d; }
-.notice { background: #fef9c3; border: 1px solid #ca8a04; }
-.resolved { margin: 0 0 6px; color: #475569; }
+/* A highway guide sign: green, with the white border set in from the edge. */
+.sign { background: var(--sign-green); color: #fff; border-radius: 10px; padding: 16px 18px; border: 2px solid #fff; box-shadow: 0 0 0 4px var(--sign-green); margin: 4px 4px 22px; }
+.sign h2 { font-size: 28px; font-weight: 800; line-height: 1.15; }
+.sign-figures { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 6px 0 10px; font-size: 17px; font-weight: 700; }
+.sign > p:last-child { border-top: 1px solid rgb(255 255 255 / 0.4); padding-top: 8px; font-size: 14px; }
+.sign.stop { background: #a81f1f; box-shadow: 0 0 0 4px #a81f1f; }
+.sign.stop h2 { font-size: 23px; margin-bottom: 6px; }
 
-.routes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.route { width: 100%; text-align: left; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 2px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; }
-.route.selected { border-color: #1d4ed8; background: #eff6ff; }
-.route-head { display: flex; justify-content: space-between; align-items: center; }
-.route em { font-style: normal; color: #15803d; }
-.risk-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; }
-.risk-bar i { flex-basis: 0; }
-.miles { white-space: pre-wrap; font-size: 12px; color: #475569; }
-.reason { font-size: 12px; font-weight: 600; }
+.alert, .notice { padding: 10px 12px; border-radius: 6px; font-size: 14px; }
+.alert { background: #fdecec; border: 1px solid #b91c1c; color: #7f1d1d; }
+.notice { background: #fff6d6; border: 1px solid #c79500; margin-bottom: 12px; }
 
-.badge { display: inline-block; padding: 1px 7px; border-radius: 99px; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; }
-.badge.level-1, .badge.level-2 { color: #1c1917; }
+.routes { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.routes li { border-bottom: 1px solid var(--line); }
+.route { width: 100%; text-align: left; border: 0; background: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 10px; border-left: 4px solid transparent; }
+.route:hover { background: #f6f7f8; }
+.route.selected { background: #eaf2fa; border-left-color: var(--action); }
+.route-head { display: flex; align-items: center; gap: 10px; }
+.route-head strong { font-size: 16px; font-weight: 800; }
+.figures { flex: 1; color: var(--muted); font-size: 14px; }
+.road { display: flex; height: 10px; border-radius: 3px; overflow: hidden; }
+.road i { flex-basis: 0; }
+.route-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); }
 
-.checkpoints table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.checkpoints th, .checkpoints td { text-align: left; padding: 5px 4px; border-bottom: 1px solid #e2e8f0; }
-.checkpoints tbody tr { cursor: pointer; }
-.checkpoints tbody tr:hover { background: #e2e8f0; }
+.badge { padding: 2px 9px 1px; border-radius: 4px; color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.badge.level-1, .badge.level-2 { color: var(--asphalt); }
 
-.slider-panel { position: absolute; left: 16px; right: 16px; bottom: 32px; max-width: 640px; margin: 0 auto; padding: 10px 14px; background: #fff; border-radius: 10px; box-shadow: 0 4px 18px rgb(15 23 42 / 0.25); }
-.slider-row { display: flex; gap: 10px; align-items: center; }
-.slider-row button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #1d4ed8; color: #fff; cursor: pointer; }
-.slider-row input { flex: 1; padding: 0; }
-.slider-panel p { margin: 6px 0; }
-.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; font-size: 12px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
-.maplibregl-popup-content { font-size: 12px; }
+/* Each checkpoint owns a piece of road, coloured by its risk. */
+.log { list-style: none; margin: 0; padding: 0; }
+.log li { position: relative; }
+.log li::before { content: ""; position: absolute; left: 68px; top: 0; bottom: 0; width: 8px; background: var(--risk); }
+.log button { width: 100%; display: grid; grid-template-columns: 58px 1fr auto; column-gap: 32px; align-items: center; text-align: left; border: 0; background: none; padding: 8px 6px 8px 0; font-size: 13px; }
+.log button:hover { background: #f1f3f4; }
+.log button > span:nth-child(2) { display: flex; flex-direction: column; }
+.log button > span:nth-child(2) span { color: var(--muted); }
+.mile { text-align: right; font-weight: 700; }
+.word { font-weight: 700; font-size: 12px; }
+
+.map-note { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 120px); display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--asphalt); color: #fff; border-radius: 8px; font-weight: 600; font-size: 14px; }
+.spinner { width: 16px; height: 16px; flex-shrink: 0; border: 3px solid rgb(255 255 255 / 0.35); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+.slider-panel { position: absolute; left: 16px; right: 16px; bottom: 32px; max-width: 660px; margin: 0 auto; padding: 14px 18px 12px; background: #fff; border-radius: 10px; border-top: 4px solid var(--asphalt); box-shadow: 0 8px 24px rgb(31 36 41 / 0.22); }
+.slider-row { display: flex; gap: 12px; align-items: center; }
+.slider-row button { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: 0; background: var(--action); color: #fff; font-size: 13px; }
+.slider-row input { flex: 1; min-width: 0; accent-color: var(--action); }
+.ticks { display: flex; justify-content: space-between; margin-left: 48px; font-size: 11px; color: var(--muted); }
+.slider-panel p { margin: 8px 0 6px; font-size: 14px; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; font-size: 13px; }
+.legend i { display: inline-block; width: 14px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.maplibregl-popup-content { font: 13px/1.5 "Overpass Variable", system-ui, sans-serif; padding: 10px 14px; }
 
 @media (max-width: 800px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 60dvh auto; height: auto; }
-  aside { order: 2; border: 0; }
+  .app { display: flex; flex-direction: column; height: auto; }
+  main { order: 2; }
+  .map { position: relative; height: 55dvh; }
+  aside { overflow: visible; border: 0; display: contents; }
+  aside > * { margin: 0; padding-left: 16px; padding-right: 16px; }
+  header { order: 0; padding: 14px 16px; }
+  .trip-form, .trip-summary, .alert { order: 1; margin: 14px 0 ; }
+  aside > section { order: 3; margin-top: 18px; }
+  .sign { margin: 4px 4px 22px; }
+  .slider-panel { position: static; border-radius: 0; box-shadow: none; }
 }
