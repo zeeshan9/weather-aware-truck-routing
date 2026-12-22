@@ -15,7 +15,7 @@ if render_host := os.getenv("RENDER_EXTERNAL_HOSTNAME"):
 
 TOMTOM_API_KEY = os.getenv("TOMTOM_API_KEY", "")
 
-INSTALLED_APPS = ["django.contrib.staticfiles", "rest_framework", "planner"]
+INSTALLED_APPS = ["rest_framework", "planner"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -45,8 +45,6 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {"anon": "20/min"},
 }
 
-STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
 # In production Django also serves the built React app from the same origin.
 FRONTEND_DIST = REPO_DIR / "frontend" / "dist"
 if FRONTEND_DIST.is_dir():
