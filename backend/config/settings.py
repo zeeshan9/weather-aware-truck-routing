@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -8,10 +9,14 @@ REPO_DIR = BASE_DIR.parent
 load_dotenv(REPO_DIR / ".env")
 
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or ("dev-only-not-secret" if DEBUG else "")
+# Nothing is signed or stored (no sessions, no database), so a fresh random key
+# per process is enough when none is configured.
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or secrets.token_urlsafe(50)
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 if render_host := os.getenv("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(render_host)
+if os.getenv("VERCEL"):
+    ALLOWED_HOSTS.append(".vercel.app")
 
 TOMTOM_API_KEY = os.getenv("TOMTOM_API_KEY", "")
 

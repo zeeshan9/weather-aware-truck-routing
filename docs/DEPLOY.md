@@ -1,5 +1,17 @@
 # Free hosting on Render
 
+## Vercel (free Hobby plan)
+
+`vercel.json` defines two services: the Vite frontend and the Django backend (`/api/*`).
+
+1. In Vercel, import the GitHub repository and keep the root directory as `./`.
+2. Add the `TOMTOM_API_KEY` environment variable.
+3. Deploy.
+
+The forecast and rate-limit caches are per instance, so they are not reliably kept between requests.
+
+## Render (alternative)
+
 One web service: Django serves the API and, through WhiteNoise, the built React app. Same origin, so no CORS setup.
 
 1. Push the repository to GitHub (check that `.env` is not in it: `git ls-files .env` prints nothing).
