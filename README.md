@@ -4,6 +4,13 @@ Helps a truck driver pick the safest of up to three routes, based on the weather
 
 React + TypeScript + MapLibre GL on the front, Django REST Framework on the back.
 
+**Live app:** https://weather-aware-truck-routing-two-zeta.vercel.app
+(It uses a free weather service. If you see a rate-limit message, wait a minute and try again.)
+
+![Three truck routes compared, with risk along each route and the weather heatmap](docs/screenshots/results.png)
+
+![Trip form: origin, destination, departure time, load weight and check interval](docs/screenshots/trip-form.png)
+
 ## Run it locally
 
 Needs Python 3.12+ and Node 20.19+ (tested with 3.13 and 22), plus a free [TomTom API key](https://developer.tomtom.com/).
